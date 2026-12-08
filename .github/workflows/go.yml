@@ -1,6 +1,3 @@
-# This workflow will build a golang project
-# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-go
-
 name: CI
 
 on:
@@ -10,9 +7,13 @@ on:
     branches: [ "main" ]
 
 jobs:
-
   build:
     runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: projeto_alura_1   # vale para todos os "run"
+
     steps:
     - uses: actions/checkout@v4
 
@@ -20,12 +21,19 @@ jobs:
       uses: actions/setup-go@v4
       with:
         go-version: '1.22'
+        cache-dependency-path: projeto_alura_1/go.sum
 
     - name: inicia banco
-      run: docker compose up -d postgres
+      run: docker compose up -d --wait postgres
 
     - name: lint
-      run: docker run --rm -itv $(pwd):/app -w /app golangci/golangci-lint golangci-lint run controllers/ database/ models/ routes/
+      run: docker run --rm -v $(pwd):/app -w /app golangci/golangci-lint golangci-lint run
 
     - name: Test
-      run: go test -v main_test.go
+      run: go test -v ./...
+      env:
+        DB_HOST: localhost
+        DB_USER: root
+        DB_PASSWORD: root
+        DB_NAME: root
+        DB_PORT: 5432
